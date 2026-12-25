@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 
-const BASE_URL = Constants.expoConfig?.extra?.apiBaseUrl || process.env.EXPO_PUBLIC_API_URL;
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL || Constants.expoConfig?.extra?.apiBaseUrl;
 
 async function request(method, path, body) {
   const options = {
@@ -9,7 +9,7 @@ async function request(method, path, body) {
   };
   if (body) options.body = JSON.stringify(body);
 
-  if (!BASE_URL) throw new Error('Set EXPO_PUBLIC_API_URL in frontend/.env (for example, http://localhost:8080/api).');
+  if (!BASE_URL) throw new Error('Set EXPO_PUBLIC_API_URL in frontend/.env to the backend base URL ending in /api.');
   let response;
   try {
     response = await fetch(`${BASE_URL.replace(/\/$/, '')}${path}`, options);

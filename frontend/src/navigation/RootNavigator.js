@@ -12,13 +12,20 @@ import PurchaseOrderListScreen from '../screens/PurchaseOrderListScreen';
 import CreatePurchaseOrderScreen from '../screens/CreatePurchaseOrderScreen';
 import PurchaseOrderDetailScreen from '../screens/PurchaseOrderDetailScreen';
 import ReceiveStockScreen from '../screens/ReceiveStockScreen';
+import { COLORS } from '../constants';
 
 const Stack = createNativeStackNavigator();
 
 export default function RootNavigator() {
   return (
-    <Stack.Navigator initialRouteName="Home">
-      <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'Inventory Manager' }} />
+    <Stack.Navigator initialRouteName="Home" screenOptions={{
+      headerStyle: { backgroundColor: COLORS.navy },
+      headerTintColor: '#FFFFFF',
+      headerTitleStyle: { fontSize: 16, fontWeight: '800' },
+      headerShadowVisible: false,
+      contentStyle: { backgroundColor: COLORS.background },
+    }}>
+      <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ProductList" component={ProductListScreen} options={{ title: 'Products' }} />
       <Stack.Screen name="ProductDetail" component={ProductDetailScreen} options={{ title: 'Product Details' }} />
       <Stack.Screen name="AddProduct" component={AddProductScreen} options={{ title: 'Add Product' }} />

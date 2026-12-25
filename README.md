@@ -240,6 +240,20 @@ Add assessment screenshots here, for example:
 
 No screenshots are currently included in this repository.
 
+## Testing results
+
+The following checks were run against the local project and database during final integration verification:
+
+- `mvn test` completed successfully. There are currently no automated backend test classes, so the Maven test lifecycle did not execute a test suite.
+- `mvn -DskipTests compile` completed successfully.
+- `npx expo-doctor` passed all 20 checks, and `npx expo install --check` reported dependencies up to date.
+- Expo Android and web exports completed successfully.
+- Manual API verification covered product create/read/update/archive and low-stock reporting; supplier create/read/update/archive; a two-product order, submit, partial receipt, completion, stock quantities, and receipt audit rows.
+- Zero/negative receipt quantities, a foreign item ID, and over-receipt were rejected. A multi-item over-receipt request left stock and receipt quantities unchanged, confirming rollback for that failure case.
+- Dashboard source data counts were compared with PostgreSQL counts. Temporary E2E records created for that run were removed after verifying their IDs, SKUs, supplier email, order, and movement references.
+
+The API/database currently supports `PURCHASE_RECEIPT` creation. `SOLD`, `DAMAGED`, and `ADJUSTMENT` are valid movement types in the entity and database constraint, but there are no service/API workflows to create them, so those operations were not tested. No Android device was attached during this verification; physical Expo Go screen interaction remains a manual check.
+
 ## Deployment preparation
 
 ### Spring Boot API on Render
@@ -266,14 +280,14 @@ The API currently permits requests from any browser origin under `/api` and does
 
 ## GitHub preparation
 
-The workspace now has a new local `main` branch and an initial assessment commit. No Git metadata existed before this preparation, so no previous history was replaced. There is no remote configured. After creating an empty GitHub repository and substituting its URL, publish with:
+The local `main` branch contains two preparation commits, and no remote is configured. No Git history has been pushed or replaced. After creating an empty GitHub repository and substituting its URL, publish with:
 
 ```bash
 git remote add origin <GITHUB_REPOSITORY_URL>
 git push -u origin main
 ```
 
-The local commit is already prepared. Review `git status` and `git log` before adding the remote. Do not run `git push` until you approve publishing and replace the URL placeholder with your repository URL.
+Review `git status` and `git log` before adding the remote. Do not run `git push` until you approve publishing and replace the URL placeholder with your repository URL.
 
 ## Known limitations and assessment notes
 
@@ -281,10 +295,10 @@ The local commit is already prepared. Review `git status` and `git log` before a
 - CORS currently allows all origins and does not allow credentialed requests.
 - Hibernate `ddl-auto=update` is used instead of a migration tool.
 - `SOLD`, `DAMAGED`, and `ADJUSTMENT` movement enum values exist, but no API workflow currently creates those movement records; stock receiving creates purchase receipt records.
-- No automated backend test suite is present. Backend compilation, PostgreSQL startup and API reads, Expo Doctor, and Android and web exports were run; hosted deployment has not been performed.
+- No automated backend test suite is present. Hosted deployment has not been performed.
 - `npm audit --omit=dev` reports three moderate advisories in Expo's transitive `minimatch` dependency. npm's suggested automatic fix downgrades Expo to 52, so it was not applied because that is a breaking SDK change.
 - The previous local API verification left a supplier archived, a completed purchase order, and associated receipt movements in the local database. See the safe read-only queries below before deciding whether to clean them up.
-- There was no prior Git history to inspect. The new initial commit excludes local `.env` files, dependency folders, and build output; prior history cannot be audited because it did not exist in this workspace.
+- Earlier local API verification records remain in the PostgreSQL database. See the read-only queries below; no database records were changed during this submission preparation.
 
 ### Read-only queries for previous verification records
 

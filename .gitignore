@@ -1,0 +1,15 @@
+# Environment files (keep safe templates in version control)
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies and generated build output
+**/node_modules/
+**/target/
+**/.expo/
+**/dist/
+**/web-build/
+
+# OS
+.DS_Store
+Thumbs.db

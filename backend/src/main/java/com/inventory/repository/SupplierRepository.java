@@ -1,0 +1,15 @@
+package com.inventory.repository;
+
+import com.inventory.entity.Supplier;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface SupplierRepository extends JpaRepository<Supplier, Long> {
+
+    List<Supplier> findByArchivedFalse();
+
+    boolean existsByEmail(String email);
+
+    boolean existsByEmailAndIdNot(String email, Long id);
+}

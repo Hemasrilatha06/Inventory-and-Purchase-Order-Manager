@@ -266,19 +266,14 @@ The API currently permits requests from any browser origin under `/api` and does
 
 ## GitHub preparation
 
-There is no `.git` directory in the workspace, so no history or remote could be inspected and no commit was created. After you create an empty GitHub repository and approve initializing Git in this workspace, the publish sequence is:
+The workspace now has a new local `main` branch and an initial assessment commit. No Git metadata existed before this preparation, so no previous history was replaced. There is no remote configured. After creating an empty GitHub repository and substituting its URL, publish with:
 
 ```bash
-git init -b main
-git add .
-git diff --cached --check
-git status --short
-git commit -m "Prepare inventory and purchase order manager assessment"
 git remote add origin <GITHUB_REPOSITORY_URL>
 git push -u origin main
 ```
 
-Review `git status` and the staged diff before committing. Do not run the final `git push` until you approve publishing and replace the URL placeholder with your repository URL.
+The local commit is already prepared. Review `git status` and `git log` before adding the remote. Do not run `git push` until you approve publishing and replace the URL placeholder with your repository URL.
 
 ## Known limitations and assessment notes
 
@@ -289,7 +284,7 @@ Review `git status` and the staged diff before committing. Do not run the final 
 - No automated backend test suite is present. Backend compilation, PostgreSQL startup and API reads, Expo Doctor, and Android and web exports were run; hosted deployment has not been performed.
 - `npm audit --omit=dev` reports three moderate advisories in Expo's transitive `minimatch` dependency. npm's suggested automatic fix downgrades Expo to 52, so it was not applied because that is a breaking SDK change.
 - The previous local API verification left a supplier archived, a completed purchase order, and associated receipt movements in the local database. See the safe read-only queries below before deciding whether to clean them up.
-- Git history and tracked-secret status cannot be verified until this directory is connected to a Git repository. `.env` files and build outputs are ignored by `.gitignore`.
+- There was no prior Git history to inspect. The new initial commit excludes local `.env` files, dependency folders, and build output; prior history cannot be audited because it did not exist in this workspace.
 
 ### Read-only queries for previous verification records
 

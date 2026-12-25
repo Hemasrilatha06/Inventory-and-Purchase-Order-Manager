@@ -139,6 +139,7 @@ Required backend environment variables:
 | `DB_PASSWORD` | PostgreSQL password |
 | `PORT` | Optional deployment-assigned server port; takes precedence when set |
 | `SERVER_PORT` | Optional local port; defaults to `8080` |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated browser origins allowed to call `/api`; local template defaults to `*`, while Render should use the exact Netlify HTTPS origin |
 
 The application loads a local `backend/.env` file when present. Hosted services should set environment variables in the service dashboard and should not upload `.env` files. For Render, set `DB_URL` to a JDBC URL built from the hosted database's internal host, port, and database name, and set the username and password separately. Render's assigned `PORT` is read automatically.
 
@@ -258,41 +259,32 @@ The API/database currently supports `PURCHASE_RECEIPT` creation. `SOLD`, `DAMAGE
 
 ### Spring Boot API on Render
 
-`backend/Dockerfile` packages the Spring Boot application in a Java 17 runtime image. Create a [Render Web Service](https://render.com/docs/web-services) from the Git repository, set the service root directory to `backend`, select Docker, and use the included Dockerfile. Set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` in the Render service environment; Render supplies `PORT`, which the app now honors. Set the health check path to `/api/health`.
+`backend/Dockerfile` packages the Spring Boot application in a Java 17 runtime image. Create a [Render Web Service](https://render.com/docs/web-services) from the Git repository, set the service root directory to `backend`, select Docker, and use the included Dockerfile. Render supplies `PORT`, which the app honors; do not replace it with a fixed production port. Set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` in the Render service environment. After Netlify assigns a site domain, set `CORS_ALLOWED_ORIGINS` to that exact HTTPS origin (for example, `https://your-site.netlify.app`). The local default remains `*` until this environment variable is set. Set the health check path to `/api/health`.
 
 ### Hosted PostgreSQL
 
-Create a [hosted PostgreSQL database](https://render.com/docs/postgresql), then connect the backend using its internal network host and JDBC URL. Keep database credentials in the backend service's secret environment settings. The current application initializes/updates the five tables with Hibernate at startup. This is not a versioned migration; review and back up production data before schema changes.
+Create a [hosted PostgreSQL database](https://render.com/docs/postgresql), then connect the backend using its internal network host and JDBC URL in `DB_URL`, with `DB_USERNAME` and `DB_PASSWORD` set separately. Keep credentials in the backend service's secret environment settings. The current application initializes/updates the five tables with Hibernate at startup. This is not a versioned migration; review and back up production data before schema changes. Render's free PostgreSQL offering currently expires after 30 days, so it is suitable for a short assessment demo, not durable production data.
 
-### Expo web client
+### Expo web client on Netlify
 
-The app is configured for Expo web. See the [Expo web publishing guide](https://docs.expo.dev/guides/publishing-websites/). Build a static bundle with:
+The root `netlify.toml` sets `frontend` as the base directory, runs `npm ci && npx expo export --platform web`, and publishes `dist`. Connect the GitHub repository to [Netlify](https://docs.netlify.com/build/configure-builds/overview/) and use those settings. In the Netlify site environment, set `EXPO_PUBLIC_API_URL` to the Render API origin plus `/api` (for example, `https://your-api.onrender.com/api`). Expo embeds this value at build time, so trigger a new deploy after changing it. No database credentials belong in Netlify or the frontend.
 
-```bash
-cd frontend
-npm ci
-npx expo export --platform web
-```
-
-The generated static files are in `frontend/dist`. A static hosting service can publish that directory; for Render Static Site, use `frontend` as the root directory, `npm ci && npx expo export --platform web` as the build command, and `dist` as the publish directory. Set `EXPO_PUBLIC_API_URL` in the frontend build environment to the public backend URL ending in `/api`. A phone build must also use a publicly reachable HTTPS API URL; a local LAN URL will not work outside that network.
-
-The API currently permits requests from any browser origin under `/api` and does not enable credentialed CORS. This allows a hosted frontend to call the API, but it is broad because the API currently has no authentication. Restrict origins when a stable frontend domain and an authentication plan are available.
+The API currently has no authentication and does not enable credentialed CORS. Set `CORS_ALLOWED_ORIGINS` in Render to the exact Netlify site origin after its domain is assigned. Netlify's Free plan currently includes 300 monthly usage credits and pauses projects if they reach the limit. Render's free web services spin down after 15 minutes idle and take about a minute to wake; its free PostgreSQL databases expire after 30 days. Review the providers' current limits before using free tiers for anything that needs persistent availability or data.
 
 ## GitHub preparation
 
-The local `main` branch contains two preparation commits, and no remote is configured. No Git history has been pushed or replaced. After creating an empty GitHub repository and substituting its URL, publish with:
+The `main` branch is published to the configured GitHub repository. Deployment preparation changes should be reviewed and committed before updating the remote:
 
 ```bash
-git remote add origin <GITHUB_REPOSITORY_URL>
 git push -u origin main
 ```
 
-Review `git status` and `git log` before adding the remote. Do not run `git push` until you approve publishing and replace the URL placeholder with your repository URL.
+Review `git status` and `git log` before pushing. Do not commit credentials or `.env` files.
 
 ## Known limitations and assessment notes
 
 - There is no authentication or role management. Do not expose sensitive operational data until access control is added.
-- CORS currently allows all origins and does not allow credentialed requests.
+- CORS defaults to allowing all origins for local development. Set `CORS_ALLOWED_ORIGINS` to the exact deployed frontend origin in Render; credentialed requests are not enabled.
 - Hibernate `ddl-auto=update` is used instead of a migration tool.
 - `SOLD`, `DAMAGED`, and `ADJUSTMENT` movement enum values exist, but no API workflow currently creates those movement records; stock receiving creates purchase receipt records.
 - No automated backend test suite is present. Hosted deployment has not been performed.

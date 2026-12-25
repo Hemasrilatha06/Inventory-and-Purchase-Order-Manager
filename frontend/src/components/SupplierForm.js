@@ -25,7 +25,7 @@ export default function SupplierForm({ initialValues = {}, onSubmit, submitLabel
   }
   return <ScrollView style={styles.root} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
     <View style={styles.intro}><Text style={styles.eyebrow}>SUPPLIER DIRECTORY</Text><Text style={styles.title}>{submitLabel}</Text><Text style={styles.subtitle}>Supplier contacts are available when creating purchase orders.</Text></View>
-    <View style={styles.card}>{error ? <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text></View> : null}{FIELDS.map((field) => <FormField key={field.key} label={`${field.label}${field.required ? ' *' : ''}`} value={form[field.key]} onChangeText={(value) => setForm((previous) => ({ ...previous, [field.key]: value }))} {...field} />)}<TouchableOpacity style={[styles.button, busy && styles.disabled]} disabled={busy} onPress={submit}>{busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{submitLabel}</Text>}</TouchableOpacity></View>
+    <View style={styles.card}>{error ? <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text></View> : null}{FIELDS.map(({ key, ...fieldProps }) => <FormField key={key} {...fieldProps} label={`${fieldProps.label}${fieldProps.required ? ' *' : ''}`} value={form[key]} onChangeText={(value) => setForm((previous) => ({ ...previous, [key]: value }))} />)}<TouchableOpacity style={[styles.button, busy && styles.disabled]} disabled={busy} onPress={submit}>{busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{submitLabel}</Text>}</TouchableOpacity></View>
   </ScrollView>;
 }
 

@@ -5,7 +5,7 @@ import { productService } from '../services/productService';
 import { supplierService } from '../services/supplierService';
 import { purchaseOrderService } from '../services/purchaseOrderService';
 import { COLORS, RADII, SHADOW } from '../constants';
-import { EmptyState, ErrorState, Icon, SectionHeader, StatusBadge, Surface } from '../components/ui';
+import { EmptyState, Icon, SectionHeader, StatusBadge, Surface } from '../components/ui';
 
 export default function HomeScreen({ navigation }) {
   const [summary, setSummary] = useState(null);
@@ -42,9 +42,6 @@ export default function HomeScreen({ navigation }) {
 
   useFocusEffect(loadDashboard);
 
-  if (loading && !summary) return <View style={styles.loading}><ActivityIndicator size="large" color={COLORS.primary} /><Text style={styles.loadingText}>Loading your workspace…</Text></View>;
-  if (error && !summary) return <ScrollView contentContainerStyle={styles.page}><ErrorState message={error} onRetry={loadDashboard} /></ScrollView>;
-
   const products = summary?.products || [];
   const suppliers = summary?.suppliers || [];
   const orders = summary?.orders || [];
@@ -59,19 +56,20 @@ export default function HomeScreen({ navigation }) {
       <View style={styles.avatar}><Text style={styles.avatarText}>IM</Text></View>
     </View>
 
+    {loading && !summary ? <View style={styles.loadingBanner}><ActivityIndicator size="small" color={COLORS.primary} /><Text style={styles.loadingText}>Loading live inventory data…</Text></View> : null}
     {error ? <TouchableOpacity style={styles.inlineError} onPress={loadDashboard}><Text style={styles.inlineErrorText}>{error}  ·  Tap to retry</Text></TouchableOpacity> : null}
 
     <View style={styles.metricGrid}>
-      <Metric title="Products" value={products.length} icon="products" tone="blue" onPress={() => navigation.navigate('ProductList')} />
-      <Metric title="Suppliers" value={suppliers.length} icon="suppliers" tone="navy" onPress={() => navigation.navigate('SupplierList')} />
-      <Metric title="Purchase orders" value={orders.length} icon="orders" tone="purple" onPress={() => navigation.navigate('PurchaseOrderList')} />
-      <Metric title="Low stock" value={lowStock} icon="alert" tone="amber" onPress={() => navigation.navigate('ProductList', { filter: 'low-stock' })} />
+      <Metric title="Products" value={loading && !summary ? '—' : products.length} icon="products" tone="blue" onPress={() => navigation.navigate('ProductList')} />
+      <Metric title="Suppliers" value={loading && !summary ? '—' : suppliers.length} icon="suppliers" tone="navy" onPress={() => navigation.navigate('SupplierList')} />
+      <Metric title="Purchase orders" value={loading && !summary ? '—' : orders.length} icon="orders" tone="purple" onPress={() => navigation.navigate('PurchaseOrderList')} />
+      <Metric title="Low stock" value={loading && !summary ? '—' : lowStock} icon="alert" tone="amber" onPress={() => navigation.navigate('ProductList', { filter: 'low-stock' })} />
     </View>
 
     <View style={styles.stockPanel}>
-      <View style={styles.stockTop}><View><Text style={styles.stockCaption}>STOCK OVERVIEW</Text><Text style={styles.stockUnits}>{units.toLocaleString()} <Text style={styles.stockUnitLabel}>units on hand</Text></Text></View><View style={styles.stockGlyph}><Icon name="stock" size={21} color="#fff" /></View></View>
+      <View style={styles.stockTop}><View><Text style={styles.stockCaption}>STOCK OVERVIEW</Text><Text style={styles.stockUnits}>{loading && !summary ? '—' : units.toLocaleString()} <Text style={styles.stockUnitLabel}>units on hand</Text></Text></View><View style={styles.stockGlyph}><Icon name="stock" size={21} color="#fff" /></View></View>
       <View style={styles.stockDivider} />
-      <View style={styles.stockBottom}><View><Text style={styles.stockSmall}>Active SKUs</Text><Text style={styles.stockSmallValue}>{products.length}</Text></View><View><Text style={styles.stockSmall}>Needs attention</Text><Text style={[styles.stockSmallValue, lowStock > 0 && styles.stockWarning]}>{lowStock} {lowStock === 1 ? 'item' : 'items'}</Text></View><TouchableOpacity style={styles.stockAction} onPress={() => navigation.navigate('ProductList')}><Text style={styles.stockActionText}>View stock</Text><Icon name="arrow" color="#fff" size={17} /></TouchableOpacity></View>
+      <View style={styles.stockBottom}><View><Text style={styles.stockSmall}>Active SKUs</Text><Text style={styles.stockSmallValue}>{loading && !summary ? '—' : products.length}</Text></View><View><Text style={styles.stockSmall}>Needs attention</Text><Text style={[styles.stockSmallValue, lowStock > 0 && styles.stockWarning]}>{loading && !summary ? '—' : `${lowStock} ${lowStock === 1 ? 'item' : 'items'}`}</Text></View><TouchableOpacity style={styles.stockAction} onPress={() => navigation.navigate('ProductList')}><Text style={styles.stockActionText}>View stock</Text><Icon name="arrow" color="#fff" size={17} /></TouchableOpacity></View>
     </View>
 
     <View style={styles.quickHeader}><SectionHeader title="Quick actions" /></View>
@@ -82,10 +80,10 @@ export default function HomeScreen({ navigation }) {
     </View>
 
     <SectionHeader title="Recent purchase orders" action="View all" onPress={() => navigation.navigate('PurchaseOrderList')} />
-    {recentOrders.length ? recentOrders.map((order) => <TouchableOpacity key={order.id} activeOpacity={0.82} style={styles.orderRow} onPress={() => navigation.navigate('PurchaseOrderDetail', { id: order.id })}><View style={styles.orderIcon}><Icon name="orders" color={COLORS.primary} size={17} /></View><View style={styles.orderMeta}><Text style={styles.orderTitle}>PO-{order.id} · {order.supplierName}</Text><Text style={styles.orderSub}>{order.orderDate} · {order.items?.length || 0} line items</Text></View><View style={styles.orderAmount}><StatusBadge status={order.status} /><Text style={styles.amount}>${Number(order.totalAmount).toFixed(2)}</Text></View></TouchableOpacity>) : <EmptyState title="No purchase orders yet" message="Create an order to see it here." action="Create purchase order" onPress={() => navigation.navigate('CreatePurchaseOrder')} icon="orders" />}
+    {recentOrders.length ? recentOrders.map((order) => <TouchableOpacity key={order.id} activeOpacity={0.82} style={styles.orderRow} onPress={() => navigation.navigate('PurchaseOrderDetail', { id: order.id })}><View style={styles.orderIcon}><Icon name="orders" color={COLORS.primary} size={17} /></View><View style={styles.orderMeta}><Text style={styles.orderTitle}>PO-{order.id} · {order.supplierName}</Text><Text style={styles.orderSub}>{order.orderDate} · {order.items?.length || 0} line items</Text></View><View style={styles.orderAmount}><StatusBadge status={order.status} /><Text style={styles.amount}>${Number(order.totalAmount).toFixed(2)}</Text></View></TouchableOpacity>) : loading ? <View style={styles.sectionLoading}><ActivityIndicator size="small" color={COLORS.primary} /><Text style={styles.loadingText}>Loading purchase orders…</Text></View> : error ? null : <EmptyState title="No purchase orders yet" message="Create an order to see it here." action="Create purchase order" onPress={() => navigation.navigate('CreatePurchaseOrder')} icon="orders" />}
 
     <SectionHeader title="Recent stock movements" action="Products" onPress={() => navigation.navigate('ProductList')} />
-    {movements.length ? movements.map((movement) => <Surface key={movement.id} style={styles.movementRow}><View style={[styles.movementGlyph, movement.movementType === 'PURCHASE_RECEIPT' ? styles.receiptGlyph : styles.otherGlyph]}><Icon name={movement.movementType === 'PURCHASE_RECEIPT' ? 'arrow' : 'stock'} color={movement.movementType === 'PURCHASE_RECEIPT' ? COLORS.success : COLORS.primary} size={18} /></View><View style={styles.movementMeta}><Text style={styles.movementTitle}>{movement.productName || `Product ${movement.productId}`}</Text><Text style={styles.movementSub}>{movement.movementType?.replaceAll('_', ' ')} · {movement.reference || 'Manual entry'}</Text></View><View style={styles.movementRight}><Text style={styles.movementQuantity}>+{movement.quantity}</Text><Text style={styles.movementDate}>{new Date(movement.createdAt).toLocaleDateString()}</Text></View></Surface>) : <EmptyState title="No stock movements yet" message="Receipts and adjustments will appear here." icon="stock" />}
+    {movements.length ? movements.map((movement) => <Surface key={movement.id} style={styles.movementRow}><View style={[styles.movementGlyph, movement.movementType === 'PURCHASE_RECEIPT' ? styles.receiptGlyph : styles.otherGlyph]}><Icon name={movement.movementType === 'PURCHASE_RECEIPT' ? 'arrow' : 'stock'} color={movement.movementType === 'PURCHASE_RECEIPT' ? COLORS.success : COLORS.primary} size={18} /></View><View style={styles.movementMeta}><Text style={styles.movementTitle}>{movement.productName || `Product ${movement.productId}`}</Text><Text style={styles.movementSub}>{movement.movementType?.replaceAll('_', ' ')} · {movement.reference || 'Manual entry'}</Text></View><View style={styles.movementRight}><Text style={styles.movementQuantity}>+{movement.quantity}</Text><Text style={styles.movementDate}>{new Date(movement.createdAt).toLocaleDateString()}</Text></View></Surface>) : loading ? <View style={styles.sectionLoading}><ActivityIndicator size="small" color={COLORS.primary} /><Text style={styles.loadingText}>Loading stock movements…</Text></View> : error ? null : <EmptyState title="No stock movements yet" message="Receipts and adjustments will appear here." icon="stock" />}
   </ScrollView>;
 }
 
@@ -101,7 +99,7 @@ function QuickAction({ title, icon, onPress }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.background }, page: { paddingHorizontal: 18, paddingTop: 19, paddingBottom: 34 },
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.background }, loadingText: { marginTop: 11, color: COLORS.textSecondary, fontSize: 13 },
+  loadingBanner: { minHeight: 42, marginBottom: 12, paddingHorizontal: 12, borderRadius: RADII.sm, backgroundColor: COLORS.primaryLight, flexDirection: 'row', alignItems: 'center', gap: 9 }, sectionLoading: { minHeight: 58, borderRadius: RADII.sm, backgroundColor: COLORS.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }, loadingText: { color: COLORS.textSecondary, fontSize: 13 },
   welcomeRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }, eyebrow: { color: COLORS.primary, fontSize: 9, letterSpacing: 1.5, fontWeight: '900', marginBottom: 6 }, welcome: { color: COLORS.navy, fontSize: 26, fontWeight: '900', letterSpacing: -0.7 }, welcomeSub: { color: COLORS.textSecondary, fontSize: 13, marginTop: 4 },
   avatar: { width: 44, height: 44, borderRadius: 15, backgroundColor: COLORS.navy, alignItems: 'center', justifyContent: 'center' }, avatarText: { color: '#fff', fontWeight: '900', fontSize: 12, letterSpacing: 0.5 },
   inlineError: { padding: 11, backgroundColor: COLORS.dangerLight, borderRadius: RADII.sm, marginBottom: 12 }, inlineErrorText: { color: COLORS.danger, fontSize: 12, fontWeight: '600' },
